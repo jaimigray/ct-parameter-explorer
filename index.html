@@ -180,6 +180,17 @@ table.stat th,table.stat td{padding:4px 5px;text-align:right;border-bottom:1px s
 table.stat th{color:var(--muted);font-weight:400;font-size:9px;letter-spacing:.06em}
 table.stat td:first-child,table.stat th:first-child{text-align:left}
 .reg1{color:#ff6a5c}.reg2{color:#58b7ff}
+/* mouse-controls strip under the images (mouse and trackpad only; phones and tablets keep the plain text hint) */
+.mousehelp{display:none;align-items:center;gap:14px;padding:8px 12px;border:1px solid var(--border);border-radius:9px;background:rgba(255,255,255,0.03);font-size:11.5px;line-height:1.45;color:var(--muted);}
+.mousehelp svg{flex:none;width:34px;height:51px;}
+.mh-cols{display:flex;gap:6px 26px;flex-wrap:wrap;flex:1;min-width:0;}
+.mh-col{flex:1 1 230px;min-width:0;transition:opacity .15s;}
+.mh-h{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:2px;}
+.mh-col p{margin:0;}
+.mh-col b{color:var(--text);font-weight:600;}
+.mh-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;}
+.mousehelp[data-tool="pan"] .mh-region,.mousehelp[data-tool="roi"] .mh-pan{opacity:.55;}   /* the column for the tool that is not selected is dimmed */
+@media (hover:hover) and (pointer:fine){ .mousehelp{display:flex;} #toolHint{display:none;} }
 .foot{font-size:10.5px;color:var(--muted);line-height:1.55;border-top:1px solid var(--border);padding-top:12px}
 #fatal{display:none;margin:40px auto;max-width:520px;padding:18px;border:1px solid var(--warn);border-radius:8px;font-size:13px;line-height:1.6}
 #fatal code{font-family:var(--mono);color:var(--accent2)}
@@ -204,7 +215,7 @@ table.stat td:first-child,table.stat th:first-child{text-align:left}
   #stage.side{width:min(100%,110vh);width:min(100%,110svh);}
   #stage.wipe{width:min(100%,55vh);width:min(100%,55svh);}
   .toolbar{order:4;}
-  #viewer .hint{order:5;}
+  #viewer .hint,#viewer .mousehelp{order:5;}
   #panel .sec,.foot{order:6;}
   .foot{border-top:1px solid var(--border);}
 }
@@ -283,6 +294,28 @@ table.stat td:first-child,table.stat th:first-child{text-align:left}
           <div class="pane" id="paneB"><div class="world" id="worldB"><canvas id="cB" width="960" height="960"></canvas><svg viewBox="0 0 960 960" id="svgB"></svg></div><div class="plabel">B &middot; Compare</div><div class="pfoot"><div class="pchips" id="chipsB"></div><div class="phist"><canvas id="hcB"></canvas><div class="hcap"><span>dark</span><span>bright</span></div></div></div></div>
           <div id="handle"></div>
           <div id="loading">LOADING SLICE&hellip;</div>
+        </div>
+      </div>
+    </div>
+    <div class="mousehelp" id="mouseHelp" data-tool="pan" role="note" aria-label="Mouse controls">
+      <svg viewBox="0 0 40 60" aria-hidden="true">
+        <path d="M20 2C9 2 3 9 3 20v20c0 11 7 18 17 18s17-7 17-18V20C37 9 31 2 20 2z" fill="rgba(255,255,255,0.05)"/>
+        <path d="M20 2C9 2 3 9 3 20v5h17z" fill="#c4a8ff" fill-opacity=".55"/>
+        <path d="M20 2C9 2 3 9 3 20v20c0 11 7 18 17 18s17-7 17-18V20C37 9 31 2 20 2z" fill="none" stroke="#9a90b3" stroke-width="1.6"/>
+        <path d="M3 25H37M20 2v23" fill="none" stroke="#9a90b3" stroke-width="1.4"/>
+        <rect x="17" y="8" width="6" height="11" rx="3" fill="#5eead4"/>
+      </svg>
+      <div class="mh-cols">
+        <div class="mh-col mh-pan">
+          <div class="mh-h">Pan / zoom tool</div>
+          <p><span class="mh-dot" style="background:#5eead4"></span><b>Scroll wheel</b> zooms in and out</p>
+          <p><span class="mh-dot" style="background:#c4a8ff"></span><b>Drag</b> moves the image</p>
+          <p><span class="mh-dot" style="background:#c4a8ff"></span><b>Double-click</b> zooms in (again to reset)</p>
+        </div>
+        <div class="mh-col mh-region">
+          <div class="mh-h">Measure: <span class="reg1">Region 1</span> / <span class="reg2">Region 2</span></div>
+          <p>Pick a region in the toolbar, then <b>click</b> the image to drop a box, or <b>drag</b> to draw one.</p>
+          <p>Put <span class="reg1">Region 1</span> on bone and <span class="reg2">Region 2</span> on air. The numbers appear under <b>Measure it</b> in the side panel.</p>
         </div>
       </div>
     </div>
@@ -524,9 +557,10 @@ function applyView() {
 function syncLock() { $('stage').classList.toggle('lock', S.tool !== 'pan' || S.view.z > 1.001); }
 const isTouch = window.matchMedia('(pointer: coarse)').matches;
 function updateHint() {
+  $('mouseHelp').dataset.tool = S.tool === 'pan' ? 'pan' : 'roi';      // dims the column for the tool that is not selected
   $('toolHint').textContent = S.tool !== 'pan'
     ? (isTouch ? 'Tap to drop a small measurement box, or drag to draw your own.' : 'Click to drop a small measurement box, or drag to draw your own.') + ' The same spot is measured in both scans.'
-    : isTouch ? (S.mode === 'wipe' ? 'Drag the round handle to compare the two images. ' : '') + 'Pinch or double-tap to zoom, drag to pan. Both images move together so you can compare the same spot.'
+    : isTouch ? (S.mode === 'wipe' ? 'Drag the round handle to compare the two images. ' : '') + 'Pinch or double-tap to zoom, drag to pan. Both images move together so you can compare the same spot. To measure, choose Region 1 or Region 2 in the toolbar, then tap the image; the numbers appear under Measure it.'
               : 'Scroll to zoom, drag to pan, double-click to zoom in. Both images move together so you can compare the same spot.';
 }
 function clampView() {
