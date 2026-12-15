@@ -31,6 +31,8 @@
     { "id": "al_bh01_v900",  "params": { "kv": 100, "filter": "aluminum", "avg": 4, "views": 900,  "bh": 0.1, "ring": false }, "note": "Re-reconstructed from every 8th of the baseline's 7200 radiographs, so the same scan with fewer projections." },
     { "id": "al_bh01_v450",  "params": { "kv": 100, "filter": "aluminum", "avg": 4, "views": 450,  "bh": 0.1, "ring": false }, "note": "Re-reconstructed from every 16th of the baseline's 7200 radiographs, so the same scan with fewer projections." },
     { "id": "al_bh01_v225",  "params": { "kv": 100, "filter": "aluminum", "avg": 4, "views": 225,  "bh": 0.1, "ring": false }, "note": "Re-reconstructed from every 32nd of the baseline's 7200 radiographs, so the same scan with fewer projections." },
-    { "id": "al_bh01_v112",  "params": { "kv": 100, "filter": "aluminum", "avg": 4, "views": 112,  "bh": 0.1, "ring": false }, "note": "Re-reconstructed from every 64th of the baseline's 7200 radiographs (225 cannot be halved evenly, so this is 7200 / 64 rounded down). Expect strong streaks and visible noise." }
+    { "id": "al_bh01_v112",  "params": { "kv": 100, "filter": "aluminum", "avg": 4, "views": 112,  "bh": 0.1, "ring": false }, "note": "Re-reconstructed from every 64th of the baseline's 7200 radiographs (225 cannot be halved evenly, so this is 7200 / 64 rounded down). Expect strong streaks and visible noise." },
+
+    { "id": "al_bh01_helical", "params": { "kv": 100, "filter": "aluminum", "avg": 4, "views": 10800, "bh": 0.1, "ring": false, "trajectory": "helical" }, "note": "A separate scan in which the skull turned through 6 full rotations (10,800 projections, so 1,800 per rotation) while also moving up through the beam, instead of turning once at a fixed height. Its slices were rotated by about 1 degree and matched to the baseline's slice positions (within a fraction of a slice), so fine edges can still differ by about a pixel." }
   ]
 }
