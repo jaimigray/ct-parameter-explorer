@@ -54,6 +54,12 @@ button{font-family:inherit;color:inherit}
 .tbtn:hover{color:#fff;background:rgba(255,255,255,0.09)}
 .tbtn.on{background:rgba(94,234,212,0.22);color:var(--accent2);box-shadow:inset 0 -3px 0 var(--accent2)}
 .tbtn.solo{border:1px solid rgba(255,255,255,0.16);border-radius:7px}
+/* the contrast presets look different from the other toolbar groups: a purple pill with a half-filled circle icon, and a purple (not teal) selected state */
+.tgroup.cgroup{align-items:center;border-radius:100px;border-color:rgba(196,168,255,0.5);background:rgba(196,168,255,0.07);}
+.cgroup::before{content:"";flex:none;width:13px;height:13px;margin:0 4px 0 15px;border-radius:50%;border:1.5px solid var(--change);background:linear-gradient(90deg,var(--change) 50%,transparent 50%);}
+.cgroup .tbtn{background:transparent;border-right-color:rgba(196,168,255,0.22);}
+.cgroup .tbtn:hover{background:rgba(196,168,255,0.16);}
+.cgroup .tbtn.on{background:rgba(196,168,255,0.26);color:var(--change);box-shadow:inset 0 -3px 0 var(--change);}
 .tlabel{font-size:10.5px;font-family:var(--mono);letter-spacing:0.14em;text-transform:uppercase;color:var(--muted)}
 #stageWrap{flex:1;min-height:0;display:flex;align-items:flex-start;justify-content:center;overflow:hidden;}
 #stageCol{width:min(100%, calc(var(--h, calc(100vh - 360px)) * 2 + 8px));}
@@ -218,6 +224,7 @@ table.stat td:first-child,table.stat th:first-child{text-align:left}
   .toolbar{gap:8px;}
   .tset{flex-wrap:wrap;gap:6px;}
   .tgroup{flex-wrap:wrap;}
+  .tgroup.cgroup{border-radius:20px;}
   .tbtn{padding:10px 11px;font-size:12.5px;}
 }
 @media (pointer:coarse){
@@ -245,8 +252,8 @@ table.stat td:first-child,table.stat th:first-child{text-align:left}
       <span class="badge" id="badgeLevel"></span>    </div>
     <div class="toolbar">
       <div class="tset">
-        <span class="tlabel">Display</span>
-        <div class="tgroup">
+        <span class="tlabel">Contrast</span>
+        <div class="tgroup cgroup" role="group" aria-label="Contrast presets">
           <button class="tbtn" data-wl="0.69,1.45,60" title="The whole range: the white point sits above the brightest bone so differences within the bone show, and the air is dark gray (not black) so faint noise and streaks stay visible">Full range</button>
           <button class="tbtn" data-wl="0.72,0.55,0" title="Zooms in on the bright end to separate dense bone from thin bone">Bone detail</button>
           <button class="tbtn" data-wl="0.08,0.16,0" title="Zooms in on the dark end so noise, streaks and rings are easy to see (bone is saturated)">Show noise &amp; streaks</button>
@@ -325,8 +332,8 @@ table.stat td:first-child,table.stat th:first-child{text-align:left}
     </section>
 
     <section class="sec">
-      <h2>Display</h2>
-      <p class="hint" style="margin-bottom:8px">The Full range, Bone detail and Show noise &amp; streaks buttons are above the images. Fine-tune the display here. <b>Dark areas</b> lifts only the very dark end (the air) so faint noise and streaks stay visible, and leaves the bone unchanged; set it to 0% for a plain straight-line display.</p>
+      <h2>Contrast</h2>
+      <p class="hint" style="margin-bottom:8px">The Full range, Bone detail and Show noise &amp; streaks buttons are above the images. Fine-tune the contrast here. <b>Dark areas</b> lifts only the very dark end (the air) so faint noise and streaks stay visible, and leaves the bone unchanged; set it to 0% for a plain straight-line display.</p>
       <div class="wl">
         <label for="wlC">Level</label><input type="range" id="wlC" min="0" max="120" value="50"><output id="wlCo"></output>
         <label for="wlW">Width</label><input type="range" id="wlW" min="2" max="150" value="100"><output id="wlWo"></output>
