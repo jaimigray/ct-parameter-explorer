@@ -342,23 +342,24 @@ table.stat td:first-child,table.stat th:first-child{text-align:left}
       <p class="hint" style="margin-top:7px">Values are % of each scan's display range. <b>CNR</b> = |Region 1 &minus; Region 2| &divide; noise (SD) in Region 2: higher means bone stands out more clearly against the grain.</p>
     </section>
 
-    <div class="foot">Scans: NSI X500, Comet microfocal source, 72.28 &micro;m voxels, 7200 views, 220 &micro;A. Slices are registered to a common grid and cropped to the region all scans share. <b>Fewer projections:</b> all images are real reconstructions. The smaller projection counts were re-reconstructed from every 2nd, 4th, 8th&hellip; radiograph of the same 7200-projection scan, using the same reconstruction settings. These data and/or images were produced at the University of Texas High-Resolution X-ray CT Facility (UTCT), which is supported by NSF EAR-2223808 and NASA PSEF 80NSSC23K0199.</div>
+    <div class="foot">Scans: NSI X500, Comet microfocal source, 72.28 &micro;m voxels, 7200 views, 220 &micro;A. Slices are registered to a common grid and cropped to the region all scans share. <b>Fewer projections:</b> all images are real reconstructions. The smaller projection counts were re-reconstructed from every 2nd, 4th, 8th&hellip; radiograph of the same 7200-projection scan, using the same reconstruction settings. <b>Helical scan:</b> a separate scan (72.35 &micro;m voxels, 6 rotations, 10,800 projections) whose slices were rotated, scaled and shifted to match the baseline. These data and/or images were produced at the University of Texas High-Resolution X-ray CT Facility (UTCT), which is supported by NSF EAR-2223808 and NASA PSEF 80NSSC23K0199.</div>
   </aside>
 </div>
 
 <script>
 'use strict';
 /* ---------------- parameter definitions + explanatory text (DRAFT: review wording) ---------------- */
-const KEYS = ['kv','filter','avg','views','bh','ring'];
+const KEYS = ['kv','filter','avg','views','bh','ring','trajectory'];
 const PARAMS = {
   kv:     { title:'Tube voltage',               opts:[60,100,200],                     fmt:v=>v+' kV' },
   filter: { title:'Beam filter',                opts:['none','aluminum','brass'],       fmt:v=>({none:'None',aluminum:'Aluminum',brass:'Brass'})[v] || (String(v).charAt(0).toUpperCase() + String(v).slice(1)) },
   avg:    { title:'Frame averaging',            opts:[1,4],                            fmt:v=>v+(v===1?' frame':' frames') },
   views:  { title:'Number of projections',      opts:[7200,3600,1800,900,450,225],     fmt:v=>String(v) },
   bh:     { title:'Beam-hardening correction',  opts:[0,0.1],                          fmt:v=>v===0?'Off (0)':String(v) },
-  ring:   { title:'Ring reduction',             opts:[false,true],                     fmt:v=>v?'On':'Off' }
+  ring:   { title:'Ring reduction',             opts:[false,true],                     fmt:v=>v?'On':'Off' },
+  trajectory: { title:'Scan path',               opts:['circular','helical'],            fmt:v=>v==='helical'?'Helical':'Circular' }
 };
-const SHORT = { kv:v=>v+' kV', filter:v=>({none:'No filter',aluminum:'Al filter',brass:'Brass filter'})[v], avg:v=>v+'× avg', views:v=>v+' views', bh:v=>'BH '+v, ring:v=>v?'Ring red. on':'Ring red. off' };
+const SHORT = { kv:v=>v+' kV', filter:v=>({none:'No filter',aluminum:'Al filter',brass:'Brass filter'})[v], avg:v=>v+'× avg', views:v=>v+' views', bh:v=>'BH '+v, ring:v=>v?'Ring red. on':'Ring red. off', trajectory:v=>v==='helical'?'Helical':'Circular' };
 const EXPLAIN = {
   kv: {
     what:'The tube voltage sets how energetic the X-rays are. Higher-energy X-rays pass through dense bone more easily, but different materials become harder to tell apart. Lower-energy X-rays give more contrast but are absorbed quickly, so thick bone lets very little through.',
@@ -383,6 +384,10 @@ const EXPLAIN = {
   ring: {
     what:'Faulty or drifting detector pixels draw perfect circles (ring artifacts) centered on the axis the specimen turns around. Ring reduction is a step-scan acquisition mode designed to suppress them.',
     look:'Use the Show noise &amp; streaks preset and look for faint concentric circles around the center of the slice, especially in the air and in large areas of uniform bone.'
+  },
+  trajectory: {
+    what:'In a circular scan the skull turns through one full rotation at a fixed height, so the X-ray source always travels around the same flat circle. In a helical scan the skull turns several times while it also moves slowly up through the beam, so the source follows a spiral around it. Every slice is then seen from many more positions along the length of the skull, which can reduce the blurring and streaks that a circular scan produces toward the top and bottom of the beam, and lets a scanner cover objects longer than its detector. Because of the vertical movement, each detector pixel sees a different part of the skull on every turn, so a faulty pixel cannot trace a perfect circle: helical scans do not produce ring artifacts, and ring reduction does not apply.',
+    look:'This scan was reconstructed with the same kind of settings, so differences are subtle. Compare the edges of thin bone, flat dense surfaces and the calibration pin at the rostral and caudal levels, then use the Show noise &amp; streaks preset. Remember that the helical scan also has 10,800 projections in total (6 rotations of 1,800 each), so the two scans differ in more than one setting.'
   }
 };
 
@@ -697,7 +702,7 @@ function choose(p, v) {
     : '';
   update();
 }
-const LABEL = { kv:'Tube voltage', filter:'Filter', avg:'Frame averaging', views:'Projections', bh:'BH correction', ring:'Ring reduction' };
+const LABEL = { kv:'Tube voltage', filter:'Filter', avg:'Frame averaging', views:'Projections', bh:'BH correction', ring:'Ring reduction', trajectory:'Scan path' };
 function scanLabel(s) {            // how a scan is named in the menus: what it changes compared with the baseline
   const base = scanById(MAN.baseline).params, d = KEYS.filter(k => s.params[k] !== base[k]);
   return d.length ? d.map(k => `${LABEL[k]} ${PARAMS[k].fmt(s.params[k])}`).join(' · ') : 'Baseline scan';
@@ -724,7 +729,7 @@ function chipsFor(which, scan, other) {
   // (e.g. "7200 views" on A and "112 views" on B); when nothing differs it falls back to how this scan differs from the baseline
   const diff = KEYS.filter(k => scan.params[k] !== other[k]);
   const name = diff.length ? diff.map(k => SHORT[k](scan.params[k])).join(' · ') : shortLabel(scan);
-  $('chips'+which).innerHTML = `<div class="pname">${name}</div>` + KEYS.map(k => `<div class="prow${scan.params[k] !== other[k] ? ' diff' : ''}"><span class="k">${LABEL[k]}</span><span class="v">${PARAMS[k].fmt(scan.params[k])}</span></div>`).join('')
+  $('chips'+which).innerHTML = `<div class="pname">${name}</div>` + KEYS.map(k => `<div class="prow${scan.params[k] !== other[k] ? ' diff' : ''}"><span class="k">${LABEL[k]}</span><span class="v">${k === 'ring' && scan.params.trajectory === 'helical' ? 'N/A' : PARAMS[k].fmt(scan.params[k])}</span></div>`).join('')   // a helical scan cannot draw rings, so ring reduction does not apply
     + (scan.simulated ? '<div class="prow sim">Simulated image</div>' : '');
 }
 function buildExplain() {
@@ -811,6 +816,7 @@ async function init() {
   try { MAN = await (await fetch('ct-data/manifest.json')).json(); }
   catch (e) { showFatal('Could not load <code>ct-data/manifest.json</code>. If you opened this file directly from disk, run <code>serve.ps1</code> and open <code>http://localhost:3456/</code> instead.'); return; }
   SIZE = MAN.size; SCANS = MAN.scans;
+  for (const s of SCANS) if (s.params.trajectory === undefined) s.params.trajectory = 'circular';   // every scan is a normal circular scan unless the manifest says otherwise
   // option lists come from the scans actually in the manifest, so new values (e.g. extra BH levels) appear automatically
   for (const k of KEYS) {
     const known = PARAMS[k].opts, rank = v => { const i = known.indexOf(v); return i < 0 ? 99 : i; };
@@ -848,7 +854,6 @@ async function init() {
   const sizeStage = () => wrap.style.setProperty('--h', Math.max(160, wrap.clientHeight - $('pickers').offsetHeight - 10) + 'px');
   const ro = new ResizeObserver(sizeStage); ro.observe(wrap); ro.observe($('pickers'));
   const phone = window.matchMedia('(max-width: 700px)').matches;        // two images side by side are too small on a phone, so start with the wipe
-  if (phone) { $('histBtn').classList.remove('on'); $('stage').classList.add('nohist'); }   // keep a phone-sized image uncluttered; the Histograms button turns them on
   setWL(0.69, 1.45, 60); setTool('pan'); setMode(phone ? 'wipe' : 'side'); update();
 }
 // The credit banner wraps onto 2-3 lines on a phone; keep the page (and the pinned images) just below its real height.
