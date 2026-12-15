@@ -395,7 +395,7 @@ const KEYS = ['kv','filter','avg','views','bh','ring','trajectory'];
 const PARAMS = {
   kv:     { title:'Tube voltage',               opts:[60,100,200],                     fmt:v=>v+' kV' },
   filter: { title:'Beam filter',                opts:['none','aluminum','brass'],       fmt:v=>({none:'None',aluminum:'Aluminum',brass:'Brass'})[v] || (String(v).charAt(0).toUpperCase() + String(v).slice(1)) },
-  avg:    { title:'Frame averaging',            opts:[1,4],                            fmt:v=>v+(v===1?' frame':' frames') },
+  avg:    { title:'Frame averaging',            opts:[1,4],                            fmt:v=>v+(v===1?' frame':' frames')+' per step' },
   views:  { title:'Number of projections',      opts:[7200,3600,1800,900,450,225],     fmt:v=>String(v) },
   bh:     { title:'Beam-hardening correction',  opts:[0,0.1],                          fmt:v=>v===0?'Off (0)':String(v) },
   ring:   { title:'Ring reduction',             opts:[false,true],                     fmt:v=>v?'On':'Off' },
@@ -404,19 +404,19 @@ const PARAMS = {
 const SHORT = { kv:v=>v+' kV', filter:v=>({none:'No filter',aluminum:'Al filter',brass:'Brass filter'})[v], avg:v=>v+'× avg', views:v=>v+' views', bh:v=>'BH '+v, ring:v=>v?'Ring red. on':'Ring red. off', trajectory:v=>v==='helical'?'Helical':'Circular' };
 const EXPLAIN = {
   kv: {
-    what:'The tube voltage sets how energetic the X-rays are. Higher-energy X-rays pass through dense bone more easily, but different materials become harder to tell apart. Lower-energy X-rays give more contrast but are absorbed quickly, so thick bone lets very little through.',
+    what:'The tube voltage sets how energetic the X-rays are. Higher-energy X-rays pass through dense bone more easily, but different materials become harder to tell apart. Lower-energy X-rays give more contrast but are absorbed quickly, so thick bone lets very little through. For this specimen, 60 kV is too low (the scan is undersaturated) and 200 kV is too high (oversaturated).',
     look:'Look at how cleanly the thin bone stands apart from air, and whether broad streaks fan out from the dense calibration pin and the mandibles.'
   },
   filter: {
-    what:'A metal sheet in front of the X-ray source absorbs the lowest-energy X-rays before they reach the skull. Those low-energy X-rays are the main cause of beam-hardening artifacts (dark bands and streaks between dense objects). A denser filter cleans this up, but fewer X-rays get through, so the image gets grainier.',
+    what:'A metal sheet in front of the X-ray source absorbs the lowest-energy X-rays before they reach the skull. Those low-energy X-rays are the main cause of beam-hardening artifacts (dark bands and streaks between dense objects). A denser filter cleans this up, but fewer X-rays get through, so the image gets grainier. This specimen needs a filter: aluminum is what we would typically use, and brass is over-filtering.',
     look:'With no filter, look for dark and bright streaks around the calibration pin and between the two mandibles. With brass, look for the streaks fading while the grain in the air gets stronger.'
   },
   avg: {
-    what:'Each projection is built from several detector frames. Averaging more frames smooths out random (quantum) noise. Four frames should give roughly half the noise of one, at the cost of a longer scan.',
+    what:'At each rotation step the detector can record several frames and average them into one projection. Averaging more frames smooths out random (quantum) noise. Four frames should give roughly half the noise of one, at the cost of a longer scan.',
     look:'Zoom in on the air around the skull and on thin bone. Compare the grain, then use the Show noise &amp; streaks display preset.'
   },
   views: {
-    what:'Each projection is one X-ray image taken at a slightly different angle as the skull rotates, and the computer pieces the slice together from all of them. With too few angles, the gaps between them show up as fine streaks and a rippled texture (strongest far from the center of rotation), and each remaining view contributes more of the random noise.',
+    what:'Each projection is one X-ray image taken at a slightly different angle as the skull rotates, and the computer pieces the slice together from all of them. With too few angles, the gaps between them show up as fine streaks and a rippled texture (strongest far from the center of rotation), and each remaining view contributes more of the random noise. For this specimen, about 3600 projections is the minimum required.',
     look:'Compare the air around the skull and the edges of the thin turbinate walls. See how many times you can halve the number of projections before the image visibly suffers, then check the noise with the Show noise &amp; streaks preset.'
   },
   bh: {
@@ -748,25 +748,38 @@ function choose(p, v) {
   update();
 }
 const LABEL = { kv:'Tube voltage', filter:'Filter', avg:'Frame averaging', views:'Projections', bh:'BH correction', ring:'Ring reduction', trajectory:'Scan path' };
+const FILTER_NAME = { none:'No filter (this specimen needs one)', aluminum:'Aluminum filter', brass:'Brass filter (over-filtering)' };
+const MENU_NOTE = { kv:{ 60:' (too low: undersaturated)', 200:' (too high: oversaturated)' }, bh:{ 1:' (maximum)' }, views:{ 3600:' (about the minimum needed)' } };
 function scanLabel(s) {            // how a scan is named in the menus: what it changes compared with the baseline
   const base = scanById(MAN.baseline).params, d = KEYS.filter(k => s.params[k] !== base[k]);
-  return d.length ? d.map(k => `${LABEL[k]} ${PARAMS[k].fmt(s.params[k])}`).join(' · ') : 'Baseline scan';
+  return d.length ? d.map(k => k === 'filter' ? FILTER_NAME[s.params[k]] : `${LABEL[k]} ${PARAMS[k].fmt(s.params[k])}${MENU_NOTE[k]?.[s.params[k]] || ''}`).join(' · ')
+    : 'Baseline scan (aluminum filter)';
 }
+// headings in the menus, in the order shown. A scan goes under the first of these settings in which it differs from the baseline;
+// BH correction is checked last, so e.g. "Filter None · BH correction Off" is listed with the filters.
+const GROUPS = [['kv','Tube voltage (baseline 100 kV)'], ['filter','Filter (we would typically use aluminum, the baseline)'], ['bh','Beam-hardening correction (baseline 0.1, maximum 1)'],
+  ['views','Number of projections (baseline 7200)'], ['avg','Frame averaging: frames per rotation step (baseline 4)'], ['ring','Ring reduction (baseline off)'], ['trajectory','Scan path (baseline circular)']];
+const groupOf = (s, base) => ['trajectory','kv','filter','views','avg','ring','bh'].find(k => s.params[k] !== base[k]);
 function shortLabel(s) {           // the same, in the short forms used for the small label on a narrow image (e.g. "200 kV · BH 0")
   const base = scanById(MAN.baseline).params, d = KEYS.filter(k => s.params[k] !== base[k]);
   return d.length ? d.map(k => SHORT[k](s.params[k])).join(' · ') : 'Baseline scan';
 }
 function fillPickers() {
-  const real = SCANS.filter(s => !s.simulated), sim = SCANS.filter(s => s.simulated);
+  const base = scanById(MAN.baseline).params;
+  const order = v => typeof v === 'number' ? v : ['none','aluminum','brass','circular','helical',false,true].indexOf(v);
+  const option = (parent, s) => { const o = document.createElement('option'); o.value = s.id; o.textContent = scanLabel(s); parent.appendChild(o); };
   for (const id of ['selA','selB']) {
     const el = $(id); el.innerHTML = '';
-    const group = (label, list) => {
-      if (!list.length) return;
+    option(el, scanById(MAN.baseline));                                      // the baseline sits on its own at the top
+    for (const [key, label] of GROUPS) {
+      const list = SCANS.filter(s => groupOf(s, base) === key)
+        .sort((x,y) => key === 'views' ? y.params.views - x.params.views      // projections: most first, like the buttons
+          : order(x.params[key]) - order(y.params[key]) || y.params.bh - x.params.bh);
+      if (!list.length) continue;
       const g = document.createElement('optgroup'); g.label = label;
-      for (const s of list) { const o = document.createElement('option'); o.value = s.id; o.textContent = scanLabel(s); g.appendChild(o); }
+      for (const s of list) option(g, s);
       el.appendChild(g);
-    };
-    group('Real scans (differences from the baseline)', real); group('Simulated (fewer projections)', sim);
+    }
   }
 }
 function chipsFor(which, scan, other) {
@@ -774,7 +787,7 @@ function chipsFor(which, scan, other) {
   // (e.g. "7200 views" on A and "112 views" on B); when nothing differs it falls back to how this scan differs from the baseline
   const diff = KEYS.filter(k => scan.params[k] !== other[k]);
   const name = diff.length ? diff.map(k => SHORT[k](scan.params[k])).join(' · ') : shortLabel(scan);
-  $('chips'+which).innerHTML = `<div class="pname">${name}</div>` + KEYS.map(k => `<div class="prow${scan.params[k] !== other[k] ? ' diff' : ''}"><span class="k">${LABEL[k]}</span><span class="v">${k === 'ring' && scan.params.trajectory === 'helical' ? 'N/A' : PARAMS[k].fmt(scan.params[k])}</span></div>`).join('')   // a helical scan cannot draw rings, so ring reduction does not apply
+  $('chips'+which).innerHTML = `<div class="pname">${name}</div>` + KEYS.map(k => `<div class="prow${scan.params[k] !== other[k] ? ' diff' : ''}"><span class="k">${LABEL[k]}</span><span class="v">${k === 'ring' && scan.params.trajectory === 'helical' ? 'N/A' : k === 'avg' ? scan.params[k] + ' per step' : PARAMS[k].fmt(scan.params[k])}</span></div>`).join('')   // a helical scan cannot draw rings, so ring reduction does not apply
     + (scan.simulated ? '<div class="prow sim">Simulated image</div>' : '');
 }
 function buildExplain() {
