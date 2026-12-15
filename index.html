@@ -20,6 +20,8 @@
   --accent2: #5eead4;     /* bright teal */
   --change: #c4a8ff;      /* light purple: highlights what changed */
   --warn: #e0a04a;
+  --r1: #f5b94a;          /* Region 1: amber (same family as the credit link) */
+  --r2: #6aa9ff;          /* Region 2: soft blue */
   --sans: 'Inter', system-ui, sans-serif;
   --mono: 'IBM Plex Mono', monospace;
 }
@@ -185,7 +187,7 @@ table.stat{width:100%;border-collapse:collapse;font-size:11px;margin-top:8px}
 table.stat th,table.stat td{padding:4px 5px;text-align:right;border-bottom:1px solid var(--border);font-family:var(--mono);font-size:10px}
 table.stat th{color:var(--muted);font-weight:400;font-size:9px;letter-spacing:.06em}
 table.stat td:first-child,table.stat th:first-child{text-align:left}
-.reg1{color:#ff6a5c}.reg2{color:#58b7ff}
+.reg1,table.stat th.reg1{color:var(--r1)}.reg2,table.stat th.reg2{color:var(--r2)}      /* amber and blue: easy to tell apart with the common kinds of color blindness */
 /* mouse-controls strip under the images (mouse and trackpad only; phones and tablets keep the plain text hint) */
 .mousehelp{display:none;align-items:center;gap:14px;padding:8px 12px;border:1px solid var(--border);border-radius:9px;background:rgba(255,255,255,0.03);font-size:11.5px;line-height:1.45;color:var(--muted);}
 .mousehelp svg{flex:none;width:34px;height:51px;}
@@ -606,6 +608,7 @@ function drawLabels(svg, scan, k) {                  // ring + label on the alum
   svg.appendChild(ring); svg.appendChild(line);
   addText(svg, cx + r + 22/k, cy + 5/k, 'Aluminum rod', 15, k);
 }
+const ROI_C1 = getComputedStyle(document.documentElement).getPropertyValue('--r1').trim(), ROI_C2 = getComputedStyle(document.documentElement).getPropertyValue('--r2').trim();
 function updateROIs() {
   const k = fit()*S.view.z;
   if (!(k > 0)) return;                               // the panes have no size yet; the resize observer redraws once they do
@@ -616,7 +619,8 @@ function updateROIs() {
       const roi = S.roi[r]; if (!roi) continue;
       const rect = document.createElementNS(NS,'rect');
       rect.setAttribute('x',roi.x); rect.setAttribute('y',roi.y); rect.setAttribute('width',roi.w); rect.setAttribute('height',roi.h);
-      rect.setAttribute('fill','none'); rect.setAttribute('stroke', r === 1 ? '#ff6a5c' : '#58b7ff'); rect.setAttribute('stroke-width', 2/k);
+      rect.setAttribute('fill','none'); rect.setAttribute('stroke', r === 1 ? ROI_C1 : ROI_C2); rect.setAttribute('stroke-width', 2/k);
+      if (r === 2) rect.setAttribute('stroke-dasharray', (7/k) + ' ' + (4/k));   // Region 2 is dashed, so the two boxes differ by more than color
       svg.appendChild(rect);
     }
   }
